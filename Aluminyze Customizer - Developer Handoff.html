@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aluminyze Customizer — Build Spec &amp; Flow Reference</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#161616; --accent:#121670; --lav:#DAE2F4; --lavhi:#8CACD8; --cream:#F7E9D8;
+    --muted:#6b6b78; --line:#e6e6ea; --soft:#f6f6f8; --code-bg:#f4f5fb;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:#fff; color:var(--ink);
+    font-family:'Schibsted Grotesk',system-ui,-apple-system,sans-serif;
+    font-size:14.5px; line-height:1.62; -webkit-font-smoothing:antialiased;}
+  .doc{ box-sizing:border-box; max-width:8.5in; margin:0 auto; background:inherit;
+    padding:0 clamp(24px,5vw,0.85in) 96px; }
+  .doc-frame{ width:100%; table-layout:fixed; border-collapse:collapse; }
+  .doc-frame td{ padding:0; }
+  .hdr-space,.ftr-space{ display:none; }
+
+  h1,h2,h3,h4{ font-family:'Newsreader',Georgia,serif; font-weight:600; letter-spacing:-0.01em; text-wrap:balance; color:var(--ink); }
+  h2{ font-size:25px; margin:40px 0 6px; padding-top:18px; border-top:2px solid var(--ink); }
+  h2 .num{ font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; color:var(--accent); margin-right:10px; vertical-align:2px;}
+  h3{ font-size:18.5px; margin:26px 0 4px; }
+  h4{ font-size:15.5px; font-family:'Schibsted Grotesk',sans-serif; font-weight:700; margin:18px 0 2px; letter-spacing:0;}
+  p,li{ text-wrap:pretty; }
+  p{ margin:9px 0; }
+  ul,ol{ margin:9px 0; padding-left:22px; }
+  li{ margin:4px 0; }
+  a{ color:var(--accent); }
+  strong{ font-weight:700; }
+  code{ font-family:'JetBrains Mono',monospace; font-size:0.86em; background:var(--code-bg); color:#23286e; padding:1px 5px; border-radius:4px; }
+  .lead{ font-size:16.5px; line-height:1.6; color:#33333c; }
+  .muted{ color:var(--muted); }
+
+  /* cover */
+  .cover{ padding:38px 0 22px; border-bottom:2px solid var(--ink); margin-bottom:6px;}
+  .wordmark{ display:flex; align-items:center; gap:0; }
+  .wordmark svg{ height:22px; width:auto; }
+  .cover h1{ font-size:43px; line-height:1.04; margin:22px 0 10px; }
+  .cover .sub{ font-size:17px; color:var(--muted); max-width:580px; }
+  .cover .meta{ display:flex; flex-wrap:wrap; gap:8px 10px; margin-top:20px; max-width:100%; }
+  .tag{ font-family:'JetBrains Mono',monospace; font-size:11.5px; font-weight:500; padding:5px 10px; border-radius:999px; background:var(--soft); border:1px solid var(--line); color:#3a3a44;}
+  .tag.k{ background:var(--lav); border-color:var(--lavhi); color:var(--accent); }
+
+  /* callouts */
+  .note{ border:1px solid var(--line); border-left:4px solid var(--lavhi); background:#fafbff;
+    border-radius:10px; padding:13px 16px; margin:16px 0; }
+  .note.warn{ border-left-color:#d98a3a; background:#fff9f2; }
+  .note.key{ border-left-color:var(--accent); background:#f4f5fb; }
+  .note .nh{ font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent); margin-bottom:3px; display:block;}
+  .note.warn .nh{ color:#a8631c; }
+
+  /* tables */
+  table.data{ width:100%; table-layout:fixed; border-collapse:collapse; margin:14px 0; font-size:13px; }
+  table.data th,table.data td{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+  table.data thead th{ background:var(--ink); color:#fff; font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em; border-bottom:none;}
+  table.data thead th:first-child{ border-top-left-radius:7px; }
+  table.data thead th:last-child{ border-top-right-radius:7px; }
+  table.data tr:nth-child(even) td{ background:var(--soft); }
+  table.data td code{ background:transparent; padding:0; color:#23286e; font-size:12px;}
+  table.data td.k code{ white-space:normal; overflow-wrap:anywhere; }
+
+  /* formula / spec block */
+  pre{ background:#14152b; color:#e7e8f5; border-radius:10px; padding:14px 16px; overflow-x:auto;
+    font-family:'JetBrains Mono',monospace; font-size:12.5px; line-height:1.6; margin:14px 0; }
+  pre .c{ color:#8b8fc7; } pre .s{ color:#b6e3a8;} pre .k{ color:#9db4ff;} pre .n{ color:#f2c97d;}
+
+  /* figures */
+  figure{ margin:18px 0; }
+  figure img{ width:100%; display:block; border:1px solid var(--line); border-radius:10px; }
+  figcaption{ font-size:12.5px; color:var(--muted); margin-top:7px; }
+  figcaption b{ color:var(--ink); font-weight:600;}
+  .fig-2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0;}
+  .fig-2 figure{ margin:0; }
+  .fig-3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin:18px 0;}
+  .fig-3 figure{ margin:0; }
+
+  /* steps row */
+  .steps{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+  .step{ display:flex; align-items:center; gap:8px; background:var(--soft); border:1px solid var(--line); border-radius:999px; padding:6px 13px 6px 7px; font-size:13px; font-weight:600;}
+  .step b{ display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--accent); color:#fff; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;}
+  .step .arrow{ color:var(--lavhi); }
+
+  /* toc */
+  .toc{ background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin:22px 0 8px; }
+  .toc h4{ margin:0 0 8px; }
+  .toc ol{ columns:2; column-gap:34px; margin:0; padding-left:18px; font-size:13.5px;}
+  .toc li{ margin:3px 0; }
+  .toc a{ color:var(--ink); text-decoration:none; }
+  .toc .n{ font-family:'JetBrains Mono',monospace; color:var(--accent); font-size:12px; margin-right:6px;}
+
+  .pill{ display:inline-block; font-family:'JetBrains Mono',monospace; font-size:11px; padding:1px 7px; border-radius:999px; border:1px solid var(--line); background:#fff; }
+  .pill.on{ background:#eaf6ee; border-color:#bfe2c8; color:#1a7a3a;}
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px 22px; }
+  hr.soft{ border:none; border-top:1px solid var(--line); margin:22px 0;}
+
+  @page{ size:letter; margin:0; }
+  @media print{
+    html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    html,body{ margin:0; padding:0; }
+    .doc{ max-width:none !important; margin:0 !important; padding:0 0.7in !important; }
+    .hdr-space,.ftr-space{ display:table-cell; height:0.6in; }
+    h1,h2,h3,h4{ break-after:avoid; }
+    figure,pre,blockquote,img,table,tr,.note,.toc,.steps{ break-inside:avoid; }
+    p,li{ orphans:3; widows:3; }
+    .screen-only{ display:none !important; }
+    h2{ break-before:page; }
+    h2.no-break{ break-before:auto; }
+  }
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail">
+  <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <rect width="100" height="100" fill="#121670"/>
+    <rect x="30" y="30" width="40" height="40" rx="3" fill="none" stroke="#F7E9D8" stroke-width="3"/>
+    <circle cx="42" cy="43" r="4" fill="#F7E9D8"/>
+    <path d="M33 62 L45 50 L52 57 L60 49 L67 56 L67 67 L33 67 Z" fill="#8CACD8"/>
+  </svg>
+</template>
+<main class="doc">
+<table class="doc-frame" role="presentation">
+<thead><tr><td class="hdr-space"></td></tr></thead>
+<tbody><tr><td>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <div class="wordmark">
+    <svg viewBox="0 0 203 30" fill="#161616" xmlns="http://www.w3.org/2000/svg" aria-label="Aluminyze">
+      <path d="M84.703 15.0663L78.7347 0H72.7231V20.1389H77.0696V8.77962C77.0696 7.84746 77.3507 7.80411 77.6751 8.64955L82.2379 20.1389H87.0817L91.6661 8.56284C92.0121 7.7174 92.2715 7.76075 92.2715 8.69291V20.1389H96.618V0H90.6497L84.6814 15.0663H84.703Z"></path><path d="M14.1856 11.5111H8.45512L11.0284 5.74469C11.1798 5.37616 11.4393 5.37616 11.6123 5.74469L14.1856 11.5111ZM9.10385 0L0 20.1389H4.64923L6.6603 15.5649H16.002L18.0131 20.1389H22.7272L13.6666 0H9.10385Z"></path><path d="M31.3777 0H27.0312V20.1389H44.028V16.0851H31.3777V0Z"></path><path d="M61.738 11.9013C61.738 14.8061 60.2459 16.367 57.4348 16.367H57.0023C54.1911 16.367 52.699 14.8278 52.699 11.9013V0H48.3525V12.118C48.3525 17.3858 51.5962 20.3991 57.2401 20.3991C62.8841 20.3991 66.1277 17.3858 66.1277 12.118V0H61.7813V11.9013H61.738Z"></path><path d="M107.841 0H103.494V20.1389H107.841V0Z"></path><path d="M128.514 12.725L119.95 0H114.717V20.1389H119.064V7.37055C119.064 6.78524 119.323 6.69853 119.648 7.17544L128.384 20.1389H133.444V0H129.097V12.5299C129.097 13.1152 128.838 13.2019 128.514 12.725Z"></path><path d="M148.085 7.50062L142.895 0H137.835L145.879 11.4677V20.1389H150.247V11.4243L158.292 0H153.231L148.085 7.50062Z"></path><path d="M178.92 3.8587V0H161.707V4.0538H172.044C172.455 4.0538 172.563 4.31394 172.282 4.61743L161.448 16.2802V20.1389H179.18V16.0851H168.303C167.892 16.0851 167.784 15.825 168.065 15.5215L178.899 3.8587H178.92Z"></path><path d="M189.192 16.0851V11.8146H200.523V7.76075H189.192V4.0538H202.145V0H184.824V20.1389H202.405V16.0851H189.192Z"></path><path d="M22.7272 25.3203H0V29.3741H22.7272V25.3203Z"></path>
+    </svg>
+  </div>
+  <h1>Customizer — Build Spec &amp; Flow Reference</h1>
+  <p class="sub">What every screen does and the rules behind it — the photo-to-metal customizer, its setup flow, checkout, pricing, and the greeting-card add-on. Written so you can rebuild the experience in any stack, with your own components.</p>
+  <div class="meta">
+    <span class="tag k">Behavior &amp; flow spec</span>
+    <span class="tag k">Stack-agnostic</span>
+    <span class="tag">17 sections · 19 annotated screens</span>
+    <span class="tag">Pricing &amp; validation rules included</span>
+  </div>
+</div>
+
+<div class="note key" style="margin-top:18px"><span class="nh">How to read this</span>This documents the <strong>intended behavior</strong> of the experience in the prototype — the flows, states, rules, and the data each screen needs to capture. It is deliberately implementation-agnostic: it does not prescribe components, frameworks, or architecture. Where exact values matter (prices, discounts, validation, option lists) they are stated precisely and must be matched. Everything else is "what should happen," not "how the prototype does it." Screenshots are of the working prototype (desktop).</div>
+
+<div class="toc">
+  <h4>Contents</h4>
+  <ol>
+    <li><a href="#s1"><span class="n">1</span>Overview &amp; core journey</a></li>
+    <li><a href="#s2"><span class="n">2</span>Per-print configuration model</a></li>
+    <li><a href="#s3"><span class="n">3</span>Print states &amp; rules</a></li>
+    <li><a href="#s4"><span class="n">4</span>Setup flow (guided)</a></li>
+    <li><a href="#s5"><span class="n">5</span>Settings propagation</a></li>
+    <li><a href="#s6"><span class="n">6</span>Editor &amp; preview</a></li>
+    <li><a href="#s7"><span class="n">7</span>Crop</a></li>
+    <li><a href="#s8"><span class="n">8</span>Bulk edit</a></li>
+    <li><a href="#s9"><span class="n">9</span>Collage</a></li>
+    <li><a href="#s10"><span class="n">10</span>Templates</a></li>
+    <li><a href="#s11"><span class="n">11</span>Add photos &amp; library</a></li>
+    <li><a href="#s12"><span class="n">12</span>Option pickers</a></li>
+    <li><a href="#s13"><span class="n">13</span>Checkout</a></li>
+    <li><a href="#s14"><span class="n">14</span>Greeting cards (add-on)</a></li>
+    <li><a href="#s15"><span class="n">15</span>Pricing rules</a></li>
+    <li><a href="#s16"><span class="n">16</span>Options &amp; shipping reference</a></li>
+    <li><a href="#s17"><span class="n">17</span>What needs a real backend</a></li>
+  </ol>
+</div>
+
+<!-- ============ 1 OVERVIEW ============ -->
+<h2 id="s1" class="no-break"><span class="num">01</span>Overview &amp; core journey</h2>
+<p class="lead">Aluminyze lets a shopper turn their photos into metal prints. They upload one or more photos, configure each (shape, size, crop, finish, mounting, hanging hardware, optional border and effect), optionally build collages or start from a design template, can attach a personalized printed greeting card, then check out.</p>
+<p>The whole experience is one continuous <strong>editor</strong> screen. Everything else — option pickers, the crop review, checkout, order confirmation — appears as an overlay on top of it. There is no multi-page navigation; the shopper stays in the editor and surfaces float in and out.</p>
+<h4>The core journey</h4>
+<div class="steps">
+  <span class="step"><b>1</b>Upload photos</span><span class="arrow">→</span>
+  <span class="step"><b>2</b>Configure each print</span><span class="arrow">→</span>
+  <span class="step"><b>3</b>Review crops</span><span class="arrow">→</span>
+  <span class="step"><b>4</b>Checkout (+ optional greeting card)</span><span class="arrow">→</span>
+  <span class="step"><b>5</b>Order confirmed</span>
+</div>
+<p>Two ideas make the experience feel light and are worth getting right: a <strong>guided setup</strong> that walks a first-time shopper through one print step-by-step (§4), and <strong>settings propagation</strong> that quietly copies that first print's choices to the rest so they don't repeat themselves (§5).</p>
+
+<!-- ============ 2 CONFIG MODEL ============ -->
+<h2 id="s2"><span class="num">02</span>Per-print configuration model</h2>
+<p>Each print in the order carries the configuration below. This is the data your model needs to capture per line-item, independent of how you store it.</p>
+<table class="data">
+  <thead><tr><th style="width:26%">Field</th><th style="width:24%">Values</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Artwork</td><td>image</td><td>The source photo. For templates/collages, the composed result.</td></tr>
+    <tr><td class="k">Crop</td><td>offset, zoom, rotation</td><td>How the photo sits inside the print area (§7).</td></tr>
+    <tr><td class="k">Shape</td><td>Rectangle · Square · Panoramic</td><td>Unset until the shopper chooses.</td></tr>
+    <tr><td class="k">Orientation</td><td>Portrait · Landscape</td><td>Not applicable to Square.</td></tr>
+    <tr><td class="k">Size</td><td>e.g. 16×20 (inches)</td><td>From the list allowed for the chosen shape (§16). Drives price.</td></tr>
+    <tr><td class="k">Finish</td><td>Glossy/Matte × White/Silver</td><td>Affects price (§15).</td></tr>
+    <tr><td class="k">Mounting</td><td>None · Magnet · Easel · Float · Aluminum Float/Edge</td><td>Size-dependent list; affects price. Aluminum options add edge thickness + color.</td></tr>
+    <tr><td class="k">Hanging hardware</td><td>Pre-installed · Hook · Hook+Wire · Cleat</td><td>Hidden when mounting is None; affects price.</td></tr>
+    <tr><td class="k">Border</td><td>on/off + thickness + color</td><td>Optional printed border (+$2.50).</td></tr>
+    <tr><td class="k">Effect</td><td>None · Cartoon (classic/funny)</td><td>Stylized look applied to the photo.</td></tr>
+    <tr><td class="k">Mode</td><td>Single · Collage</td><td>Collage holds multiple photo cells, each with its own crop/effect/border (§9).</td></tr>
+    <tr><td class="k">Template</td><td>template id + photos + text</td><td>Present when the print started from a design template (§10).</td></tr>
+    <tr><td class="k">Quantity</td><td>number</td><td>Copies of this print.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 3 STATES ============ -->
+<h2 id="s3"><span class="num">03</span>Print states &amp; rules</h2>
+<p>A print moves through a few states. These determine whether it shows the guided stepper or the full editor, whether it can go to checkout, and whether it counts as "in the cart." The exact rules:</p>
+<table class="data">
+  <thead><tr><th style="width:24%">State</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Needs setup</td><td>A freshly uploaded photo with no specs yet. Shows the <strong>guided stepper</strong>.</td></tr>
+    <tr><td class="k">Configured</td><td>All applicable steps are complete (see §4 for which steps apply). Shows the <strong>full editor</strong>. Once a print has ever been fully configured it stays in the full editor — it does not snap back to the stepper.</td></tr>
+    <tr><td class="k">Checkout-eligible</td><td>Configured <strong>and</strong> the shopper has actively touched its settings (not just inherited defaults from another print, see §5).</td></tr>
+    <tr><td class="k">In cart</td><td>Its crop has been confirmed in the review step (§7). Only confirmed prints count toward the cart badge and the order.</td></tr>
+  </tbody>
+</table>
+<div class="note key"><span class="nh">Two distinct ideas</span>"Configured" and "in cart" are deliberately separate. A print can be fully set up (eligible to proceed) yet still need a quick <strong>crop review</strong> before it actually counts as added. Editing any spec on an already-confirmed print sends it back through crop review before checkout (§7).</div>
+
+<!-- ============ 4 SETUP FLOW ============ -->
+<h2 id="s4"><span class="num">04</span>Setup flow (guided)</h2>
+<div class="fig-2">
+  <figure><img src="handoff-img/01-empty.png" alt="Empty state"><figcaption><b>Empty state.</b> First run: a single upload call-to-action; cart disabled.</figcaption></figure>
+  <figure><img src="handoff-img/02-guided.png" alt="Guided stepper"><figcaption><b>Guided stepper.</b> One step at a time; later steps are locked until the current one is done.</figcaption></figure>
+</div>
+<p>A first-time print is configured through a guided, ordered accordion. Steps unlock sequentially — the next opens only when the current is satisfied. The full order:</p>
+<div class="steps">
+  <span class="step"><b>1</b>Shape</span><span class="step"><b>2</b>Size</span><span class="step"><b>3</b>Collage?</span><span class="step"><b>4</b>Crop</span><span class="step"><b>5</b>Finish</span><span class="step"><b>6</b>Effects</span><span class="step"><b>7</b>Mounting</span><span class="step"><b>8</b>Hardware</span>
+</div>
+<h4>Which steps apply</h4>
+<ul>
+  <li>Steps are <strong>contextual</strong>: a print built from a <strong>template</strong> skips Shape, Crop, and Effects (handled inside the template). A <strong>collage</strong> skips Crop and Effects (those are per-photo within the collage). When mounting is <strong>None</strong>, the Hardware step is hidden.</li>
+  <li>"Complete" rules worth matching: an Aluminum mount also requires an edge thickness and color before Mounting counts as done; Hardware counts as done automatically when mounting is None.</li>
+  <li>For a genuine first-time photo, the editor <strong>auto-opens the crop tool</strong> when setup reaches the Crop step, so the shopper isn't left wondering how to crop.</li>
+</ul>
+<p>Once every applicable step is done, the print switches to the full editor (all sections open at once for free editing) and the sidebar shows a <strong>Review &amp; checkout</strong> call to action.</p>
+
+<!-- ============ 5 PROPAGATION ============ -->
+<h2 id="s5"><span class="num">05</span>Settings propagation &amp; inheritance</h2>
+<p>So shoppers don't reconfigure every photo, choices flow from the first finished print to the others. The behavior, and its guardrails:</p>
+<table class="data">
+  <thead><tr><th style="width:30%">Situation</th><th>Behavior</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Configuring the first photo</td><td>As the shopper sets shape/size/finish/etc., those choices are mirrored onto the other still-untouched photos as <strong>silent defaults</strong> (size stays per-photo until each is opened, since it depends on the image).</td></tr>
+    <tr><td class="k">First photo finished</td><td>When the first print is fully configured, its specs are copied to the other not-yet-touched prints. Those prints show a <strong>"Same settings as your first print — keep or adjust?"</strong> banner so the shopper confirms rather than having it silently applied.</td></tr>
+    <tr><td class="k">Adding more photos later</td><td>New uploads inherit the first completed print's specs as a starting point.</td></tr>
+  </tbody>
+</table>
+<div class="note"><span class="nh">The one rule that makes this safe</span>The moment a shopper changes anything on a photo, that photo is <strong>excluded from all propagation</strong> — its settings are never overwritten afterward. Templates and collages are never targets of propagation. This is what lets the convenience feature never destroy intentional choices.</div>
+
+<!-- ============ 6 EDITOR ============ -->
+<h2 id="s6"><span class="num">06</span>Editor &amp; preview</h2>
+<figure><img src="handoff-img/03-editor.png" alt="Editor"><figcaption><b>The editor.</b> Left: the preview (here in <em>Room</em> view) and a thumbnail rail with a status badge per print. Right: the options sidebar. The header carries the discount banner, Add-photos, and a live Cart &amp; Checkout total.</figcaption></figure>
+<p>The preview offers three ways to see the print:</p>
+<ul>
+  <li><strong>Studio</strong> — the print on a neutral backdrop, with a finish-appropriate sheen and shadow.</li>
+  <li><strong>3D</strong> — the same print with a cursor-driven tilt and a visible metal edge, to convey it's a physical object.</li>
+  <li><strong>Room</strong> — the print composited into room scenes to convey real-world scale.</li>
+</ul>
+<p>The <strong>thumbnail rail</strong> shows every print with a status badge — <span class="pill">Set up</span> (needs config) → <span class="pill">Editing</span> (focused) → <span class="pill on">Done</span> (configured) → <span class="pill on">In cart</span> (crop confirmed). The <strong>sidebar</strong> shows either the guided stepper or all option sections, with a sticky bottom action whose label reflects the print's state (Add to cart / Finish setting up / Review changes / Go to checkout).</p>
+<div class="note warn"><span class="nh">Screenshot note</span>The Studio/3D preview uses layered shadows and 3D transforms that the screenshot tool can't flatten, so it shows blank in static captures — the Room view is shown here instead. It renders correctly live; this is only a capture limitation.</div>
+
+<!-- ============ 7 CROP ============ -->
+<h2 id="s7"><span class="num">07</span>Crop</h2>
+<div class="fig-2">
+  <figure><img src="handoff-img/04-crop.png" alt="On-canvas crop"><figcaption><b>On-canvas crop.</b> Drag to reposition, scroll/pinch to zoom, rotate, reset.</figcaption></figure>
+  <figure><img src="handoff-img/12-review.png" alt="Crop review"><figcaption><b>Crop review.</b> Before checkout, each print gets a quick check; the dashed rectangle marks what will actually print.</figcaption></figure>
+</div>
+<p>Crop appears in two places, sharing one model (offset, zoom, rotation):</p>
+<ul>
+  <li><strong>On-canvas</strong> in the editor: the print frame is fixed at the chosen aspect ratio and the photo moves beneath it. Drag repositions; scroll/pinch zooms; the photo always fills the frame (no empty edges).</li>
+  <li><strong>Review queue</strong> before checkout: a step that walks through every unconfirmed print, showing the whole photo with a dashed rectangle marking the printed area. "Confirm &amp; next" marks each as crop-confirmed.</li>
+</ul>
+<div class="note"><span class="nh">Re-review trigger</span>Editing any spec (size, shape, finish, mounting, quantity…) on a print that was already confirmed clears its confirmation, so it is automatically routed back through crop review before the order can proceed.</div>
+
+<!-- ============ 8 BULK ============ -->
+<h2 id="s8"><span class="num">08</span>Bulk edit</h2>
+<p>Multiple prints can be configured at once. Click a thumbnail to focus and single-select; shift-click to add or remove from a selection; drag across the rail to range-select. Any option change then applies to <strong>all selected prints</strong> (and still respects propagation rules in §5). When two or more are selected, the sidebar shows an "Editing N photos — changes apply to all" banner.</p>
+
+<!-- ============ 9 COLLAGE ============ -->
+<h2 id="s9"><span class="num">09</span>Collage</h2>
+<div class="fig-2">
+  <figure><img src="handoff-img/07-collage-mode.png" alt="Collage mode"><figcaption><b>Collage mode.</b> A Single/Collage toggle seeds a grid; the preview shows filled and empty cells.</figcaption></figure>
+  <figure><img src="handoff-img/08-collage-editor.png" alt="Collage cell editor"><figcaption><b>Cell editor.</b> Each cell has its own crop, zoom, rotation, effect, and border.</figcaption></figure>
+</div>
+<p>A print can be a collage of 2–16 photos. Switching a print to Collage seeds a grid; the shopper picks a layout (curated layouts for small counts, even grids for larger ones, with 90° rotation options) and fills each cell from device upload or the library. Each cell carries its own crop, effect, and border, edited in a full-screen cell editor (drag to pan, zoom, rotate, remove). Size, finish, mounting, and pricing work exactly as a single print.</p>
+
+<!-- ============ 10 TEMPLATES ============ -->
+<h2 id="s10"><span class="num">10</span>Templates</h2>
+<p>Templates are pre-designed layouts (editorial, diptych/triptych, etc.) with photo slots and editable text. The shopper drops photos into slots and edits text (font, size, color, bold/italic) via a floating toolbar; the result becomes the print's artwork. Because the layout is fixed, templates skip the Shape/Crop/Effects steps. Text and slot positions are stored so the print can be re-opened and edited.</p>
+<div class="note warn"><span class="nh">Production note</span>The prototype composes the template at screen resolution for preview. For real printing you'll want a server-side high-resolution render from the stored photo + text parameters.</div>
+
+<!-- ============ 11 ADD PHOTOS ============ -->
+<h2 id="s11"><span class="num">11</span>Add photos &amp; library</h2>
+<div class="fig-2">
+  <figure><img src="handoff-img/06-addphotos-upload.png" alt="Upload"><figcaption><b>Upload &amp; library.</b> Device upload plus a reusable library of everything uploaded.</figcaption></figure>
+  <figure><img src="handoff-img/05-addphotos-templates.png" alt="Templates tab"><figcaption><b>Templates tab.</b> A categorized gallery of starting layouts.</figcaption></figure>
+</div>
+<p>The Add-photos surface has two tabs: <strong>Upload &amp; library</strong> and <strong>Templates</strong>. Every uploaded photo joins a library that can be reused — re-added as a new print, dropped into a collage cell, or placed in a template slot. The library supports multi-select, grid/list views, and delete.</p>
+
+<!-- ============ 12 OPTION PICKERS ============ -->
+<h2 id="s12"><span class="num">12</span>Option pickers</h2>
+<div class="fig-3">
+  <figure><img src="handoff-img/09-finish-modal.png" alt="Finish"><figcaption><b>Finish.</b> Color &amp; sheen, described.</figcaption></figure>
+  <figure><img src="handoff-img/10-mount-modal.png" alt="Mounting"><figcaption><b>Mounting.</b> Option cards with price.</figcaption></figure>
+  <figure><img src="handoff-img/11-hardware-modal.png" alt="Hardware"><figcaption><b>Hardware.</b> Hanging systems.</figcaption></figure>
+</div>
+<p>Finish, Mounting, and Hanging hardware each open a card picker that explains the options and shows price deltas. Selecting from a picker behaves identically to selecting in the sidebar, so bulk selection and propagation apply consistently. On mobile these become bottom sheets.</p>
+
+<!-- ============ 13 CHECKOUT ============ -->
+<h2 id="s13"><span class="num">13</span>Checkout</h2>
+<div class="fig-2">
+  <figure><img src="handoff-img/13-checkout.png" alt="Guest checkout"><figcaption><b>Checkout.</b> Order note, "make it a gift", express-pay row, and a live itemized summary.</figcaption></figure>
+  <figure><img src="handoff-img/14-checkout-signedin.png" alt="Signed-in"><figcaption><b>Signed in.</b> Collapsed Contact / Ship-to / Shipping / Payment sections with inline edit.</figcaption></figure>
+</div>
+<p>Checkout is a single page over the editor. The shopper can leave to edit a print and return without losing progress (including any greeting cards). Behavior to replicate:</p>
+<ul>
+  <li><strong>Guest or signed-in</strong> — signing in collapses the form into editable summary sections with saved details.</li>
+  <li><strong>Express pay</strong> — Apple Pay / Google Pay / PayPal / Shop Pay buttons appear above the form.</li>
+  <li><strong>Shipping</strong> — three tiers (Standard / Rush / Express), each with carrier options, prices, and business-day delivery estimates; a delivery timeline appears once the address is entered (§16 for the table).</li>
+  <li><strong>Add-ons</strong> — a promo / greeting-card code field; a "Remove Aluminyze branding" white-label option (+$1.00); the "Make it a gift" entry to the greeting-card flow (§14).</li>
+  <li><strong>Place order</strong> — on success, an order confirmation with an order number and estimated arrival.</li>
+</ul>
+<h4>Validation rules</h4>
+<ul>
+  <li><strong>Required:</strong> email, full name, address, city, state, ZIP. When paying by card: card number (≥13 digits), expiry (MM/YY), CVC, and name on card.</li>
+  <li>Fields validate on blur and again on submit; submitting scrolls to the first error.</li>
+  <li>Card number, expiry, and CVC auto-format and advance; card brand (Visa/Mastercard/Amex…) is detected from the number. ZIP is limited to 5 digits. State is chosen from a 50-state list.</li>
+</ul>
+
+<!-- ============ 14 GREETING CARDS ============ -->
+<h2 id="s14"><span class="num">14</span>Greeting cards (add-on)</h2>
+<p class="lead">Shoppers can attach one or more personalized printed greeting cards to the order, right inside checkout. This is a focus area — here is the full behavior.</p>
+<div class="fig-3">
+  <figure><img src="handoff-img/15-gift-pick.png" alt="Pick a greeting card"><figcaption><b>Step 1 — pick.</b> Category tabs and card designs; some include a photo slot.</figcaption></figure>
+  <figure><img src="handoff-img/16-gift-front.png" alt="Personalize front"><figcaption><b>Step 2 — front.</b> Tap any text to edit it; a floating toolbar sets font, size, color, bold/italic, emoji.</figcaption></figure>
+  <figure><img src="handoff-img/17-gift-back.png" alt="Personalize back"><figcaption><b>Step 2 — back.</b> Greeting, message, and signature.</figcaption></figure>
+</div>
+<h4>The flow</h4>
+<ol>
+  <li><strong>Enter</strong> from a "Make it a gift" block in checkout (or "+ Greeting card" in the summary). Once cards exist, the block becomes a stacked-thumbnail "N greeting cards added / Add another" state.</li>
+  <li><strong>Pick</strong> a design, browsable by category (Birthday, Anniversary, Thank You, Love, Holiday, Blank). Some designs have a photo slot.</li>
+  <li><strong>Personalize</strong> front and back: tap any text field to edit in place; a floating toolbar controls font, size, color, bold/italic, and emoji. Photo designs accept an uploaded photo.</li>
+  <li><strong>Add</strong> to the order; set a quantity; edit or remove later from the summary.</li>
+</ol>
+<h4>What's stored per card</h4>
+<table class="data">
+  <thead><tr><th style="width:30%">Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Design + category</td><td>Which card template was chosen.</td></tr>
+    <tr><td class="k">Text (front &amp; back)</td><td>The shopper's words per text field.</td></tr>
+    <tr><td class="k">Text styles</td><td>Per-field font, color, size, bold/italic overrides.</td></tr>
+    <tr><td class="k">Photo</td><td>For photo designs, the uploaded image.</td></tr>
+    <tr><td class="k">Quantity</td><td>Copies of this card.</td></tr>
+  </tbody>
+</table>
+<div class="note key"><span class="nh">Two behaviors to get right</span><strong>Persistence:</strong> greeting cards must survive the shopper leaving checkout to edit a print and returning — they belong to the order, not to the checkout screen. They are cleared only when the order is placed. <strong>Pricing:</strong> each card is a flat <strong>$4.95 × quantity</strong>, added on top of the print subtotal and <em>not</em> subject to the print discounts (§15).</div>
+<div class="fig-2">
+  <figure><img src="handoff-img/18-checkout-gift.png" alt="Greeting card in summary"><figcaption><b>In the summary.</b> Each card is its own line with a thumbnail, quantity, and edit/remove; totals split into "Metal prints" and "Greeting cards."</figcaption></figure>
+  <figure><img src="handoff-img/19-order-confirmed.png" alt="Order confirmed"><figcaption><b>Order confirmed.</b> Order number, estimated arrival, and a "what happens next" timeline; greeting cards are listed alongside the prints.</figcaption></figure>
+</div>
+
+<!-- ============ 15 PRICING ============ -->
+<h2 id="s15"><span class="num">15</span>Pricing rules</h2>
+<p>Prices must match exactly. Per-print price:</p>
+<pre><span class="c"># area = width × height of the chosen size, in inches</span>
+base        = 11 + area × 0.062
+base        = round up to the next whole dollar, then set cents to .95
+unit price  = base + finish upcharge + mounting price + hardware price + border
+border      = +2.50 if a printed border is on, else 0
+line total  = unit price × quantity</pre>
+<p>Order totals:</p>
+<pre>subtotal       = sum of all line totals
+item count     = sum of all quantities
+first-time     = subtotal × 10%        <span class="c"># always applied</span>
+bulk discount  = subtotal × 8%         <span class="c"># only when item count ≥ 10</span>
+order total    = subtotal − first-time − bulk + shipping
+               + $1.00 if white-label removal is on
+               + greeting cards ($4.95 × qty each)   <span class="c"># not discounted</span></pre>
+<p>Finish upcharges: Glossy White <strong>+$0</strong>, Matte White <strong>+$3</strong>, Glossy or Matte Silver <strong>+$8</strong>. Aluminum Edge/Float mounts carry their own price by edge thickness (0.75″ / 1.25″), higher for sizes above 5×7. Sales tax is not modeled in the prototype and should be added at the real checkout.</p>
+
+<!-- ============ 16 OPTIONS REF ============ -->
+<h2 id="s16"><span class="num">16</span>Options &amp; shipping reference</h2>
+<div class="grid2">
+<div>
+<h4>Shapes &amp; sizes (inches)</h4>
+<table class="data">
+  <tbody>
+    <tr><td class="k">Rectangle</td><td>5×7 … 40×60</td></tr>
+    <tr><td class="k">Square</td><td>5×5 … 40×40</td></tr>
+    <tr><td class="k">Panoramic</td><td>8×24 / 12×36 / 20×60</td></tr>
+  </tbody>
+</table>
+<h4>Finishes</h4>
+<table class="data">
+  <tbody>
+    <tr><td class="k">Glossy White</td><td>+$0</td></tr>
+    <tr><td class="k">Matte White</td><td>+$3</td></tr>
+    <tr><td class="k">Glossy Silver</td><td>+$8</td></tr>
+    <tr><td class="k">Matte Silver</td><td>+$8</td></tr>
+  </tbody>
+</table>
+</div>
+<div>
+<h4>Mounting</h4>
+<table class="data">
+  <tbody>
+    <tr><td class="k">No Mount</td><td>included</td></tr>
+    <tr><td class="k">Fridge Magnet</td><td>+$1.95</td></tr>
+    <tr><td class="k">Mini Easel</td><td>+$3.95</td></tr>
+    <tr><td class="k">Float Mount</td><td>+$5.95–7.95</td></tr>
+    <tr><td class="k">Aluminum Float / Edge</td><td>+$10.95–41.95</td></tr>
+  </tbody>
+</table>
+<h4>Hanging hardware</h4>
+<table class="data">
+  <tbody>
+    <tr><td class="k">Pre-Installed / Hook</td><td>included</td></tr>
+    <tr><td class="k">Hook + Wire</td><td>+$2.95</td></tr>
+    <tr><td class="k">Cleat Mount</td><td>+$4.95</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+<h4>Shipping tiers</h4>
+<table class="data">
+  <thead><tr><th style="width:22%">Tier</th><th>Options (carrier · price · estimate)</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Standard</td><td>FedEx Ground FREE (~7 days) · USPS Priority $5.99 (~5 days)</td></tr>
+    <tr><td class="k">Rush</td><td>FedEx $11.38 (~6 days) · USPS $17.37 (~4 days)</td></tr>
+    <tr><td class="k">Express</td><td>USPS Express $70.26 → UPS Next Day Air $194.57</td></tr>
+  </tbody>
+</table>
+<p class="muted" style="font-size:12.5px">Prices and estimates above are the prototype's placeholders — wire them to live carrier rates for production.</p>
+
+<!-- ============ 17 BACKEND ============ -->
+<h2 id="s17"><span class="num">17</span>What needs a real backend</h2>
+<p>The prototype mocks everything a server would do. These are the integration points to build:</p>
+<table class="data">
+  <thead><tr><th style="width:26%">Area</th><th>In the prototype</th><th>Needs</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Accounts</td><td>"Sign in" fills sample details.</td><td>Real auth + saved addresses/cards.</td></tr>
+    <tr><td class="k">Payment</td><td>Express buttons and the card form are visual; only format is checked.</td><td>A real payment gateway.</td></tr>
+    <tr><td class="k">Photo upload</td><td>Photos held in the browser only.</td><td>Real upload + storage (won't scale to many/large photos in memory).</td></tr>
+    <tr><td class="k">Print files</td><td>Templates/collages composed at screen resolution.</td><td>Server-side high-resolution render for production printing.</td></tr>
+    <tr><td class="k">Shipping &amp; tax</td><td>Fixed rate table; no tax.</td><td>Live carrier rates + tax calculation.</td></tr>
+    <tr><td class="k">Promo / greeting-card codes</td><td>"Apply" does nothing.</td><td>Code validation + redemption.</td></tr>
+    <tr><td class="k">Effects</td><td>"Cartoon" is a visual filter, not a real render.</td><td>A real stylization service, or remove.</td></tr>
+    <tr><td class="k">Orders &amp; cart</td><td>Order is faked; refresh loses everything.</td><td>Order submission + cart persistence.</td></tr>
+  </tbody>
+</table>
+
+<hr class="soft" />
+<p class="muted" style="font-size:12.5px">This reference describes the intended behavior of the prototype as built. Pricing, options, and validation values are exact and should be matched; flows describe what should happen, not how to implement it. Screenshots are of the working desktop prototype.</p>
+
+</td></tr></tbody>
+<tfoot><tr><td class="ftr-space"></td></tr></tfoot>
+</table>
+</main>
+</body>
+</html>

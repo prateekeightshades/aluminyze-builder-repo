@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aluminyze — Customizer</title>
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1522056615691-da7b8106c665?fit=crop&q=80&w=900&h=1100" data-resource-id="s1" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1522163182402-834f871fd851?fit=crop&q=80&w=900&h=1100" data-resource-id="s2" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1544551763-46a013bb70d5?fit=crop&q=80&w=1100&h=1100" data-resource-id="s3" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1564769662533-4f00a87b4056?fit=crop&q=80&w=1100&h=1100" data-resource-id="s4" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1530870110042-98b2cb110834?fit=crop&q=80&w=1500&h=750" data-resource-id="s5" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1551524559-8af4e6624178?fit=crop&q=80&w=900&h=1100" data-resource-id="s6" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=1400&q=80&fit=crop" data-resource-id="room1" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=1400&q=80&fit=crop" data-resource-id="room2" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1567016432779-094069958ea5?w=1400&q=80&fit=crop" data-resource-id="room3" />
+<meta name="ext-resource-dependency" content="assets/mounts/nomount.webp" data-resource-id="mNomount" />
+<meta name="ext-resource-dependency" content="assets/mounts/magnet.webp" data-resource-id="mMagnet" />
+<meta name="ext-resource-dependency" content="assets/mounts/easel.webp" data-resource-id="mEasel" />
+<meta name="ext-resource-dependency" content="assets/mounts/float.webp" data-resource-id="mFloat" />
+<meta name="ext-resource-dependency" content="assets/hardware/preinstalled.webp" data-resource-id="hPreinstalled" />
+<meta name="ext-resource-dependency" content="assets/hardware/hook.webp" data-resource-id="hHook" />
+<meta name="ext-resource-dependency" content="assets/hardware/hookwire.webp" data-resource-id="hHookwire" />
+<meta name="ext-resource-dependency" content="assets/hardware/cleat.webp" data-resource-id="hCleat" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/tailwindcss-cdn@3.4.10/tailwindcss.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Moderat', 'Schibsted Grotesk', 'system-ui', '-apple-system', 'sans-serif'],
+          serif: ['"Tiempos Headline"', 'Tiempos', 'Newsreader', 'Georgia', 'serif'],
+        },
+        colors: {
+          paper: '#FAFAFA',
+          ink: '#161616',
+          accent: '#121670',
+          lavender: '#DAE2F4',
+          lavhi: '#8CACD8',
+          check: '#8CACD8',
+          cream: '#F7E9D8',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: 'Moderat', 'Schibsted Grotesk', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; background: #FAFAFA; }
+  #root { height: 100%; }
+  .font-serif { font-feature-settings: "lnum" 1; letter-spacing: -0.01em; }
+  /* brand display headings — Tiempos (with Newsreader proxy) when enabled */
+  [data-heads="serif"] .brand-h { font-family: 'Tiempos Headline', 'Tiempos', 'Newsreader', Georgia, serif; letter-spacing: -0.005em; font-weight: 600; }
+  /* light-blue marker highlight behind a word, like the brand */
+  .hl { background: linear-gradient(transparent 58%, #8CACD8 58%, #8CACD8 94%, transparent 94%); padding: 0 0.06em; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.26); background-clip: content-box; }
+  /* one tone darker — for scroll areas on gray panels where the default is too faint */
+  .scroll-darker::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.26); background-clip: content-box; }
+  .scroll-darker::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.40); background-clip: content-box; }
+  .scroll-darker { scrollbar-color: rgba(0,0,0,0.30) transparent; }
+  /* subtle entrance */
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+  .anim-pop { animation: pop .28s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .anim-fade { animation: fade .2s ease both; }
+  @keyframes pulse-ring { 0%,100%{box-shadow:0 0 0 0 rgba(18,22,112,.35)} 50%{box-shadow:0 0 0 8px rgba(18,22,112,0)} }
+  .btn-pulse { animation: pulse-ring .7s ease 2; }
+  input::placeholder { color: #9a958c; }
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail" data-bg-color="#121670">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#121670" />
+    <rect x="430" y="210" width="340" height="420" rx="18" fill="#DAE2F4" />
+    <rect x="430" y="210" width="340" height="420" rx="18" fill="none" stroke="#8CACD8" stroke-width="6" />
+    <circle cx="600" cy="380" r="70" fill="#F7E9D8" />
+    <rect x="480" y="500" width="240" height="22" rx="11" fill="#8CACD8" />
+    <rect x="520" y="545" width="160" height="18" rx="9" fill="#5a6bb0" />
+  </svg>
+</template>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="js/data.jsx"></script>
+<script type="text/babel" src="js/primitives.jsx"></script>
+<script type="text/babel" src="js/editor.jsx"></script>
+<script type="text/babel" src="js/modals.jsx"></script>
+<script type="text/babel" src="js/checkout-single.jsx"></script>
+<script type="text/babel" src="js/tweaks-panel.jsx"></script>
+<script type="text/babel" src="js/app.jsx"></script>
+</body>
+</html>

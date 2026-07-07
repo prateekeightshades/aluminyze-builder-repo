@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aluminyze — Loading & Error States</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/tailwindcss-cdn@3.4.10/tailwindcss.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Schibsted Grotesk', system-ui, sans-serif; background: #F5F5F5; margin: 0; height: 100vh; overflow: hidden; }
+  @keyframes swoosh { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
+  .banner-swoosh::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%);
+    animation: swoosh 4s ease-in-out infinite;
+    animation-delay: 1.5s;
+    pointer-events: none;
+  }
+  .pulse { animation: pulse 1.3s ease-in-out infinite; }
+
+  /* State panels */
+  .state-panel { display: none; position: absolute; inset: 0; }
+  .state-panel.active { display: flex; flex-direction: column; }
+
+  /* Toggle pill */
+  #state-toggle { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: block !important; pointer-events: all; }
+  .toggle-btn {
+    padding: 8px 16px; font-size: 12px; font-weight: 500; cursor: pointer;
+    border: 1px solid #ebebeb; background: white; color: #6b7280;
+    transition: all .15s; white-space: nowrap;
+  }
+  .toggle-btn:first-child { border-radius: 10px 0 0 10px; }
+  .toggle-btn:last-child  { border-radius: 0 10px 10px 0; }
+  .toggle-btn + .toggle-btn { border-left: none; }
+  .toggle-btn.active { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+
+  /* Shared app chrome */
+  .app-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid #f0f0f0; background: white; flex-shrink: 0; }
+  .app-body { display: flex; flex: 1; min-height: 0; }
+  .canvas-area { flex: 1; display: flex; align-items: center; justify-content: center; background: #F5F5F5; position: relative; }
+  .sidebar { width: 320px; border-left: 1px solid #f0f0f0; background: white; padding: 20px; display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; overflow-y: auto; }
+  .thumb-rail { border-top: 1px solid #f0f0f0; background: white; padding: 12px 16px; flex-shrink: 0; }
+  .skel { background: #e8e8e8; border-radius: 8px; }
+
+  /* Logo */
+  .logo svg { display: block; }
+</style>
+
+<meta name="ext-resource-dependency" content="uploads/4-dot-loader-navy.json" data-resource-id="lottieNavy" />
+<meta name="ext-resource-dependency" content="uploads/4-dot-loader-periwinkle.json" data-resource-id="lottiePeriwinkle" />
+<meta name="ext-resource-dependency" content="uploads/4-dot-loader-black.json" data-resource-id="lottieBlack" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1501854140801-50d01698950b?w=400&q=60" data-resource-id="errImg400" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1501854140801-50d01698950b?w=150&q=80" data-resource-id="errImg150" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=150&q=80" data-resource-id="okImg150" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&q=70" data-resource-id="okImg700" />
+<template id="__bundler_thumbnail" data-bg-color="#ffffff">
+  <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="300" fill="#f8f8f8"/>
+    <rect x="80" y="60" width="240" height="160" rx="12" fill="#EEF2FA"/>
+    <circle cx="200" cy="140" r="18" fill="#8CACD8" opacity="0.6"/>
+    <circle cx="178" cy="140" r="18" fill="#121670" opacity="0.5"/>
+    <circle cx="222" cy="140" r="18" fill="#DAE2F4" opacity="0.7"/>
+    <rect x="120" y="235" width="160" height="6" rx="3" fill="#e5e7eb"/>
+  </svg>
+</template>
+</head>
+<body style="position:relative;">
+
+<!-- ===== LOGO TEMPLATE ===== -->
+<template id="logo-tpl">
+  <svg width="90" height="13" viewBox="0 0 203 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g clip-path="url(#alz_wm)" fill="#0a0a0a">
+      <path d="M84.703 15.0663L78.7347 0H72.7231V20.1389H77.0696V8.77962C77.0696 7.84746 77.3507 7.80411 77.6751 8.64955L82.2379 20.1389H87.0817L91.6661 8.56284C92.0121 7.7174 92.2715 7.76075 92.2715 8.69291V20.1389H96.618V0H90.6497L84.6814 15.0663H84.703Z"/>
+      <path d="M14.1856 11.5111H8.45512L11.0284 5.74469C11.1798 5.37616 11.4393 5.37616 11.6123 5.74469L14.1856 11.5111ZM9.10385 0L0 20.1389H4.64923L6.6603 15.5649H16.002L18.0131 20.1389H22.7272L13.6666 0H9.10385Z"/>
+      <path d="M31.3777 0H27.0312V20.1389H44.028V16.0851H31.3777V0Z"/>
+      <path d="M61.738 11.9013C61.738 14.8061 60.2459 16.367 57.4348 16.367H57.0023C54.1911 16.367 52.699 14.8278 52.699 11.9013V0H48.3525V12.118C48.3525 17.3858 51.5962 20.3991 57.2401 20.3991C62.8841 20.3991 66.1277 17.3858 66.1277 12.118V0H61.7813V11.9013H61.738Z"/>
+      <path d="M107.841 0H103.494V20.1389H107.841V0Z"/>
+      <path d="M128.514 12.725L119.95 0H114.717V20.1389H119.064V7.37055C119.064 6.78524 119.323 6.69853 119.648 7.17544L128.384 20.1389H133.444V0H129.097V12.5299C129.097 13.1152 128.838 13.2019 128.514 12.725Z"/>
+      <path d="M148.085 7.50062L142.895 0H137.835L145.879 11.4677V20.1389H150.247V11.4243L158.292 0H153.231L148.085 7.50062Z"/>
+      <path d="M178.92 3.8587V0H161.707V4.0538H172.044C172.455 4.0538 172.563 4.31394 172.282 4.61743L161.448 16.2802V20.1389H179.18V16.0851H168.303C167.892 16.0851 167.784 15.825 168.065 15.5215L178.899 3.8587H178.92Z"/>
+      <path d="M189.192 16.0851V11.8146H200.523V7.76075H189.192V4.0538H202.145V0H184.824V20.1389H202.405V16.0851H189.192Z"/>
+      <path d="M22.7272 25.3203H0V29.3741H22.7272V25.3203Z"/>
+    </g>
+    <defs><clipPath id="alz_wm"><rect width="202.404" height="29.3738" fill="white"/></clipPath></defs>
+  </svg>
+</template>
+
+<!-- ===== STATE 1: Single image loading ===== -->
+<div class="state-panel active" id="state-single">
+  <!-- Discount banner -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;padding:7px 16px;text-align:center;font-size:12px;background:#DAE2F4;flex-shrink:0;">
+    <span style="font-weight:700;color:#121670;">First-time order: <strong>−15%</strong> applied automatically</span>
+    <span style="color:#3a4093;">Add 3 more prints for an extra −10% at 4+</span>
+  </div>
+  <div class="app-header">
+    <div class="logo"></div>
+    <div style="display:flex;gap:8px;">
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#9ca3af;cursor:default;">Upload photos</button>
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#d1d5db;cursor:default;">Cart</button>
+    </div>
+  </div>
+  <div class="app-body">
+    <div class="canvas-area">
+      <div class="banner-swoosh" style="position:relative;width:480px;height:360px;border-radius:8px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.12);background:#F8F8F6;">
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;">
+          <div id="lottie-s1" style="width:90px;height:52px;"></div>
+          <p style="margin-top:8px;font-size:12px;color:#9ca3af;font-weight:500;letter-spacing:.02em;">Getting your photo ready…</p>
+        </div>
+      </div>
+      <!-- View toggle -->
+    </div>
+
+    <div class="sidebar" style="overflow-y:auto;font-family:'Schibsted Grotesk',system-ui,sans-serif;">
+      <!-- File name + price -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #f0f0f0;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#0a0a0a;">photo_001.png</div>
+          <div style="font-size:12px;color:#9ca3af;margin-top:2px;">$13.95 each</div>
+        </div>
+        <button style="padding:6px;border-radius:8px;border:none;background:none;cursor:default;color:#9ca3af;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </button>
+      </div>
+
+      <!-- Crop & position -->
+      <div style="padding:14px 0;border-bottom:1px solid #f0f0f0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:14px;font-weight:700;">Crop &amp; position</span>
+          <button style="display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #e5e7eb;padding:6px 12px;font-size:12px;font-weight:600;background:white;cursor:default;color:#374151;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Adjust
+          </button>
+        </div>
+        <p style="font-size:12px;color:#9ca3af;margin:0;">Reposition or zoom the photo within the print.</p>
+      </div>
+
+      <!-- Set up this print -->
+      <div style="padding-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:14px;font-weight:700;">Set up this print</span>
+          <span style="font-size:12px;font-weight:600;color:#9ca3af;">0 / 6</span>
+        </div>
+
+        <!-- Step 1: Shape (locked while loading) -->
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Shape</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+
+        <!-- Steps 2-6: locked -->
+        
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Size</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Finish</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Effects</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Mounting & display</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Hanging hardware</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STATE 2: Bulk loading ===== -->
+<div class="state-panel" id="state-bulk">
+  <!-- Discount banner -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;padding:7px 16px;text-align:center;font-size:12px;background:#DAE2F4;flex-shrink:0;">
+    <span style="font-weight:700;color:#121670;">First-time order: <strong>−15%</strong> applied automatically</span>
+    <span style="color:#3a4093;">Add 3 more prints for an extra −10% at 4+</span>
+  </div>
+  <div class="app-header">
+    <div class="logo"></div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#9ca3af;">
+        <div id="lottie-header" style="width:36px;height:20px;"></div>
+        Uploading 4 photos…
+      </div>
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#d1d5db;cursor:not-allowed;opacity:.5;" disabled>Upload photos</button>
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#d1d5db;cursor:default;">Cart</button>
+    </div>
+  </div>
+  <div class="app-body">
+    <div style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div class="canvas-area" style="flex:1;">
+        <div class="banner-swoosh" style="position:relative;width:440px;height:330px;border-radius:8px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.12);background:#F8F8F6;">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;">
+            <div id="lottie-s2" style="width:72px;height:72px;flex-shrink:0"></div>
+            <div style="font-size:12px;color:#9ca3af;margin-top:6px;letter-spacing:0.01em">Getting your photo ready…</div>
+            <button onclick="setActive('fail', document.querySelectorAll('.toggle-btn')[3])" style="font-size:11px;color:#9ca3af;background:none;border:none;cursor:pointer;margin-top:6px;text-decoration:underline;text-underline-offset:2px;">Cancel upload</button>
+          </div>
+        </div>
+      </div>
+      <!-- Thumb rail -->
+      <div class="thumb-rail">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <button style="border-radius:8px;background:#0a0a0a;color:white;padding:6px 14px;font-size:11px;font-weight:600;cursor:default;">Edit in bulk</button>
+          <span style="font-size:11px;color:#9ca3af;">4 photos</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <div style="position:relative;width:68px;height:68px;border-radius:12px;overflow:hidden;background:#F8F8F6;outline:2px solid #0a0a0a;outline-offset:2px;flex-shrink:0;">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><div class="lottie-thumb" style="width:48px;height:28px;"></div></div>
+          </div>
+          <div style="position:relative;width:68px;height:68px;border-radius:12px;overflow:hidden;flex-shrink:0;">
+            <div class="pulse" style="position:absolute;inset:0;background:#F8F8F6;"></div>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><div class="lottie-thumb" style="width:48px;height:28px;"></div></div>
+          </div>
+          <div style="position:relative;width:68px;height:68px;border-radius:12px;overflow:hidden;flex-shrink:0;">
+            <div class="pulse" style="position:absolute;inset:0;background:#F8F8F6;animation-delay:.2s;"></div>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><div class="lottie-thumb" style="width:48px;height:28px;"></div></div>
+          </div>
+          <div style="position:relative;width:68px;height:68px;border-radius:12px;overflow:hidden;flex-shrink:0;">
+            <div class="pulse" style="position:absolute;inset:0;background:#F8F8F6;animation-delay:.4s;"></div>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><div class="lottie-thumb" style="width:48px;height:28px;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar" style="overflow-y:auto;font-family:'Schibsted Grotesk',system-ui,sans-serif;">
+      <!-- File name + price -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #f0f0f0;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#0a0a0a;">4 photos</div>
+          <div style="font-size:12px;color:#9ca3af;margin-top:2px;">$13.95 each</div>
+        </div>
+        <button style="padding:6px;border-radius:8px;border:none;background:none;cursor:default;color:#9ca3af;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </button>
+      </div>
+
+      <!-- Crop & position -->
+      <div style="padding:14px 0;border-bottom:1px solid #f0f0f0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:14px;font-weight:700;">Crop &amp; position</span>
+          <button style="display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #e5e7eb;padding:6px 12px;font-size:12px;font-weight:600;background:white;cursor:default;color:#374151;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Adjust
+          </button>
+        </div>
+        <p style="font-size:12px;color:#9ca3af;margin:0;">Reposition or zoom the photo within the print.</p>
+      </div>
+
+      <!-- Set up this print -->
+      <div style="padding-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:14px;font-weight:700;">Set up this print</span>
+          <span style="font-size:12px;font-weight:600;color:#9ca3af;">0 / 6</span>
+        </div>
+
+        <!-- Step 1: Shape (locked while loading) -->
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Shape</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+
+        <!-- Steps 2-6: locked -->
+        
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Size</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Finish</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Effects</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Mounting & display</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#9ca3af;">Hanging hardware</div>
+            <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STATE 3: Photo too small ===== -->
+<div class="state-panel" id="state-small">
+  <!-- Banner -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;padding:7px 16px;text-align:center;font-size:12px;background:#DAE2F4;flex-shrink:0;">
+    <span style="font-weight:700;color:#121670;">First-time order: <strong>−15%</strong> applied automatically</span>
+    <span style="color:#3a4093;">Add 3 more prints for an extra −10% at 4+</span>
+  </div>
+  <div class="app-header">
+    <div class="logo"></div>
+    <div style="display:flex;gap:8px;">
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#374151;cursor:default;">Upload photos</button>
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#374151;cursor:default;">Cart</button>
+    </div>
+  </div>
+  <!-- App body: canvas (with error banner inside) + sidebar side by side -->
+  <div class="app-body">
+    <div class="canvas-area" style="flex-direction:column;align-items:stretch;">
+      <!-- Error banner only over canvas -->
+      <div style="width:100%;background:#fef2f2;border-bottom:1px solid #fecaca;padding:10px 20px;display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span style="font-size:12px;color:#dc2626;font-weight:500;flex:1">Photo resolution too low for the selected size. Try a smaller size or replace the photo.</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" style="flex-shrink:0;cursor:pointer"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+      <!-- Image centered in remaining space -->
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;background:#F5F5F5;">
+        <div style="position:relative;width:340px;height:255px;border-radius:8px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.12);background:#f3f4f6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div style="font-size:13px;color:#9ca3af;font-weight:500;">IMG_0042.jpeg</div>
+        </div>
+      </div>
+    </div>
+    <!-- Sidebar (not affected by error banner) -->
+    <div class="sidebar" style="position:relative;">
+      <div style="position:absolute;inset:0;background:rgba(255,255,255,0.6);z-index:10;pointer-events:all;"></div>
+      <div style="font-size:14px;font-weight:600;padding-bottom:12px;border-bottom:1px solid #f0f0f0;margin-bottom:4px;">IMG_0042.jpeg · $29.95</div>
+      <div style="font-size:12px;font-weight:600;color:#6b7280;margin-bottom:8px;">Set up this print 0/6</div>
+      
+      <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Shape</div>
+          <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+        </div>
+      </div>
+      <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Size</div>
+          <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+        </div>
+      </div>
+      <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Finish</div>
+          <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+        </div>
+      </div>
+      <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Effects</div>
+          <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+        </div>
+      </div>
+      <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Mounting & display</div>
+          <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+        </div>
+      </div>
+      <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Hanging hardware</div>
+          <div style="font-size:11px;color:#d1d5db;">Complete the step above first</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Thumb rail -->
+  <div class="thumb-rail" style="display:flex;gap:8px;align-items:center;">
+    <!-- Error thumbnail: icon + name, no image -->
+    <div class="thumb-hover" style="position:relative;width:68px;height:68px;border-radius:12px;overflow:hidden;outline:2px solid #dc2626;outline-offset:2px;flex-shrink:0;background:#fef2f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div style="position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;padding:3px 0;background:#dc2626;">
+        <span style="font-size:8px;font-weight:700;color:white;">Error</span>
+      </div>
+    </div>
+    <div class="thumb-hover" style="position:relative;width:68px;height:68px;border-radius:12px;overflow:hidden;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.1);">
+      <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=150&q=80" style="width:100%;height:100%;object-fit:cover;display:block;" />
+      <div style="position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 0;background:#121670;">
+        <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span style="font-size:8px;font-weight:700;color:white;">In cart</span>
+      </div>
+    </div>
+    <div style="margin-left:8px;font-size:12px;color:#dc2626;display:flex;align-items:center;gap:4px;"></div>
+  </div>
+</div>
+<!-- ===== STATE 4: Upload failed ===== -->
+<div class="state-panel" id="state-fail">
+  <!-- Discount banner -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;padding:7px 16px;text-align:center;font-size:12px;background:#DAE2F4;flex-shrink:0;">
+    <span style="font-weight:700;color:#121670;">First-time order: <strong>−15%</strong> applied automatically</span>
+    <span style="color:#3a4093;">Add 3 more prints for an extra −10% at 4+</span>
+  </div>
+  <div class="app-header">
+    <div class="logo"></div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="document.getElementById('add-photos-modal').style.display='flex'" style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#374151;cursor:pointer;background:white;">Upload photos</button>
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#374151;cursor:default;">Cart</button>
+    </div>
+  </div>
+  <div class="app-body">
+    <!-- Error banner pinned at top -->
+    <div style="flex-direction:column;display:flex;flex:1;min-height:0;">
+      <div style="width:100%;background:#fef2f2;border-bottom:1px solid #fecaca;padding:10px 20px;display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span style="font-size:12px;color:#dc2626;font-weight:500;flex:1">Upload failed. Check your connection and try again.</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" style="flex-shrink:0;cursor:pointer"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+      <div class="canvas-area" style="flex:1;">
+      <!-- Failed files list -->
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;width:100%;height:255px;">
+        <div style="width:100%;max-width:340px;background:white;border-radius:16px;padding:16px;box-shadow:0 2px 16px rgba(0,0,0,.08);">
+          <div style="font-size:12px;font-weight:600;color:#9ca3af;margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em;">Failed to upload</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#fef2f2;border-radius:10px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span style="font-size:12px;color:#374151;font-weight:500;flex:1">IMG_4821.HEIC</span>
+              <button onclick="setActive('bulk', document.querySelectorAll('.toggle-btn')[1])" style="font-size:11px;font-weight:600;color:#dc2626;background:none;border:none;cursor:pointer;">Retry</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#fef2f2;border-radius:10px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span style="font-size:12px;color:#374151;font-weight:500;flex:1">DSC_0042.jpeg</span>
+              <button onclick="setActive('bulk', document.querySelectorAll('.toggle-btn')[1])" style="font-size:11px;font-weight:600;color:#dc2626;background:none;border:none;cursor:pointer;">Retry</button>
+            </div>
+          </div>
+          <button onclick="setActive('bulk', document.querySelectorAll('.toggle-btn')[1])" style="margin-top:12px;width:100%;border-radius:10px;background:#0a0a0a;color:white;padding:10px;font-size:13px;font-weight:600;cursor:pointer;border:none;">Retry all</button>
+          <button onclick="document.getElementById('add-photos-modal').style.display='flex'" style="margin-top:8px;width:100%;border-radius:10px;background:none;color:#6b7280;padding:8px;font-size:12px;font-weight:500;cursor:pointer;border:none;text-decoration:underline;text-underline-offset:2px;">Upload new photos instead</button>
+        </div>
+      </div>
+    </div></div><!-- close canvas+banner wrapper -->
+
+  </div>
+
+
+</div>
+
+<!-- ===== STATE 5: Background upload (non-blocking) + checkout wait ===== -->
+<div class="state-panel" id="state-bg">
+  <!-- Discount banner -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;padding:7px 16px;text-align:center;font-size:12px;background:#DAE2F4;flex-shrink:0;">
+    <span style="font-weight:700;color:#121670;">First-time order: <strong>−15%</strong> applied automatically</span>
+    <span style="color:#3a4093;">Add 3 more prints for an extra −10% at 4+</span>
+  </div>
+  <div class="app-header">
+    <div class="logo"></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <!-- subtle non-blocking background upload pill -->
+      <div id="bg-pill" style="display:flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;background:#EEF2FA;border:1px solid #DAE2F4;">
+        <div id="lottie-bg-pill" style="width:26px;height:15px;"></div>
+        <span style="font-size:11px;font-weight:600;color:#3a4093;letter-spacing:.01em;">Saving photo…</span>
+      </div>
+      <button style="border-radius:8px;border:1px solid #e5e7eb;padding:6px 14px;font-size:12px;font-weight:600;color:#374151;cursor:pointer;background:white;">Upload photos</button>
+      <button id="bg-checkout-btn" onclick="document.getElementById('bg-wait-modal').style.display='flex';" style="border-radius:8px;border:1px solid #0a0a0a;background:#0a0a0a;color:white;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">Cart &amp; Checkout · $13.95</button>
+    </div>
+  </div>
+  <div class="app-body">
+    <div class="canvas-area">
+      <!-- photo shown crisp & editable — NO loading overlay -->
+      <div style="position:relative;width:420px;height:420px;border-radius:8px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.12);background:#000;">
+        <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&q=70" style="width:100%;height:100%;object-fit:cover;display:block;" />
+      </div>
+    </div>
+
+    <div class="sidebar" style="overflow-y:auto;font-family:'Schibsted Grotesk',system-ui,sans-serif;">
+      <!-- File name + price -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #f0f0f0;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#0a0a0a;">mountain_view.heic</div>
+          <div style="font-size:12px;color:#9ca3af;margin-top:2px;">42.6 MB · $13.95 each</div>
+        </div>
+        <button style="padding:6px;border-radius:8px;border:none;background:none;cursor:pointer;color:#9ca3af;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </button>
+      </div>
+
+      <!-- Crop & position (fully usable) -->
+      <div style="padding:14px 0;border-bottom:1px solid #f0f0f0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:14px;font-weight:700;">Crop &amp; position</span>
+          <button style="display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #e5e7eb;padding:6px 12px;font-size:12px;font-weight:600;background:white;cursor:pointer;color:#374151;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Adjust
+          </button>
+        </div>
+        <p style="font-size:12px;color:#9ca3af;margin:0;">Reposition or zoom the photo within the print.</p>
+      </div>
+
+      <!-- Set up this print (active — user customizing freely) -->
+      <div style="padding-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:14px;font-weight:700;">Set up this print</span>
+          <span style="font-size:12px;font-weight:600;color:#9ca3af;">2 / 6</span>
+        </div>
+
+        <!-- Shape: done -->
+        <div style="border:1px solid #e6efe9;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#121670;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div style="flex:1;display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-size:13px;font-weight:600;color:#0a0a0a;">Shape</div>
+            <div style="font-size:12px;color:#9ca3af;">Square</div>
+          </div>
+        </div>
+
+        <!-- Size: done -->
+        <div style="border:1px solid #e6efe9;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#121670;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div style="flex:1;display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-size:13px;font-weight:600;color:#0a0a0a;">Size</div>
+            <div style="font-size:12px;color:#9ca3af;">8 × 8 in</div>
+          </div>
+        </div>
+
+        <!-- Finish: active/open -->
+        <div style="border:1.5px solid #0a0a0a;border-radius:14px;padding:13px 14px;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:#0a0a0a;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700;">3</div>
+            <div style="font-size:13px;font-weight:700;color:#0a0a0a;">Finish</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span style="padding:6px 12px;border-radius:999px;background:#0a0a0a;color:white;font-size:12px;font-weight:600;">Glossy White</span>
+            <span style="padding:6px 12px;border-radius:999px;border:1px solid #e5e7eb;font-size:12px;font-weight:500;color:#374151;">Matte</span>
+            <span style="padding:6px 12px;border-radius:999px;border:1px solid #e5e7eb;font-size:12px;font-weight:500;color:#374151;">Metallic</span>
+          </div>
+        </div>
+
+        <!-- Effects / Mount / Hardware: upcoming -->
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f3f4f6;color:#9ca3af;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700;">4</div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Effects</div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f3f4f6;color:#9ca3af;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700;">5</div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Mounting &amp; display</div>
+        </div>
+        <div style="border:1px solid #f0f0f0;border-radius:14px;padding:13px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#f3f4f6;color:#9ca3af;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700;">6</div>
+          <div style="font-size:13px;font-weight:600;color:#9ca3af;">Hanging hardware</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout-wait modal (only interruption) -->
+  <div id="bg-wait-modal" style="display:none;position:absolute;inset:0;z-index:50;background:rgba(15,18,40,.45);align-items:center;justify-content:center;backdrop-filter:blur(2px);">
+    <div style="background:white;border-radius:20px;width:min(420px,90vw);padding:32px 32px 26px;box-shadow:0 24px 80px rgba(0,0,0,.25);text-align:center;">
+      <div id="lottie-bg-wait" style="width:96px;height:56px;margin:0 auto 8px;"></div>
+      <div style="font-size:18px;font-weight:700;color:#0a0a0a;margin-bottom:6px;">Just a moment</div>
+      <p style="font-size:13px;line-height:1.5;color:#6b7280;margin:0 0 14px;">We're finishing the upload of your high-resolution photo so it's print-ready. Checkout will open in a few seconds — no need to re-upload.</p>
+      <!-- progress bar -->
+      <div style="height:6px;border-radius:999px;background:#EEF2FA;overflow:hidden;margin-bottom:20px;">
+        <div id="bg-wait-bar" style="height:100%;width:72%;border-radius:999px;background:#121670;transition:width .4s ease;"></div>
+      </div>
+      <button id="bg-wait-cta" disabled style="width:100%;border-radius:10px;background:#c7cbe0;color:white;padding:11px;font-size:13px;font-weight:700;cursor:not-allowed;border:none;">Preparing your order…</button>
+      <button onclick="document.getElementById('bg-wait-modal').style.display='none';" style="margin-top:8px;width:100%;border:none;background:none;color:#9ca3af;font-size:12px;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px;">Keep editing while it finishes</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  // Mount toggle on body directly so it can't be clipped
+  document.addEventListener('DOMContentLoaded', () => {
+    const t = document.getElementById('state-toggle');
+    if (t) { document.body.appendChild(t); }
+  });
+
+  // Stamp logos
+  document.querySelectorAll('.logo').forEach(el => {
+    el.appendChild(document.getElementById('logo-tpl').content.cloneNode(true));
+  });
+
+  // State switcher
+  function setActive(id, btn) {
+    document.querySelectorAll('.state-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('state-' + id).classList.add('active');
+    btn.classList.add('active');
+    initLotties();
+  }
+
+  // Thumb hover trashcan
+  document.querySelectorAll('.thumb-hover').forEach(el => {
+    el.addEventListener('mouseenter', () => { const t = el.querySelector('.thumb-trash'); if (t) t.style.display = 'flex'; });
+    el.addEventListener('mouseleave', () => { const t = el.querySelector('.thumb-trash'); if (t) t.style.display = 'none'; });
+  });
+
+  // Lottie
+  const navyPath = (window.__resources && window.__resources.lottieNavy) || 'uploads/4-dot-loader-navy.json';
+  const periwinklePath = (window.__resources && window.__resources.lottiePeriwinkle) || 'uploads/4-dot-loader-periwinkle.json';
+  const blackPath = (window.__resources && window.__resources.lottieBlack) || 'uploads/4-dot-loader-black.json';
+  // Fetch JSON (works for relative paths AND inlined data-URIs) and mount via
+  // animationData — Lottie's path: loader can't XHR a data-URI in a sandboxed file.
+  const __lottieCache = {};
+  function __getJSON(path) {
+    if (!__lottieCache[path]) __lottieCache[path] = fetch(path).then(r => r.json());
+    return __lottieCache[path];
+  }
+  function __mount(el, path) {
+    if (!el || el.dataset.lottieMounted) return;
+    el.dataset.lottieMounted = '1';
+    __getJSON(path).then(data => {
+      lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: true, animationData: data });
+    }).catch(() => {});
+  }
+  let initialized = false;
+  function initLotties() {
+    if (initialized) return;
+    initialized = true;
+    ['lottie-s1','lottie-s2'].forEach(id => __mount(document.getElementById(id), blackPath));
+    __mount(document.getElementById('lottie-header'), navyPath);
+    __mount(document.getElementById('lottie-bg-pill'), navyPath);
+    __mount(document.getElementById('lottie-bg-wait'), navyPath);
+    document.querySelectorAll('.lottie-thumb').forEach(el => __mount(el, navyPath));
+  }
+  window.addEventListener('DOMContentLoaded', initLotties);
+
+  // Checkout-wait simulation: when the wait modal opens, finish the upload
+  // (fill the bar to 100%, then swap the disabled CTA to an enabled "Continue").
+  const bgCheckoutBtn = document.getElementById('bg-checkout-btn');
+  if (bgCheckoutBtn) {
+    bgCheckoutBtn.addEventListener('click', () => {
+      const bar = document.getElementById('bg-wait-bar');
+      const cta = document.getElementById('bg-wait-cta');
+      const pill = document.getElementById('bg-pill');
+      if (!bar || !cta) return;
+      // reset
+      bar.style.width = '72%';
+      cta.disabled = true;
+      cta.textContent = 'Preparing your order…';
+      cta.style.background = '#c7cbe0';
+      cta.style.cursor = 'not-allowed';
+      // finish after a beat
+      setTimeout(() => { bar.style.width = '100%'; }, 350);
+      setTimeout(() => {
+        cta.disabled = false;
+        cta.textContent = 'Continue to checkout';
+        cta.style.background = '#0a0a0a';
+        cta.style.cursor = 'pointer';
+        // upload done → hide the background pill to show it completed
+        if (pill) pill.style.display = 'none';
+      }, 1600);
+    });
+  }
+</script>
+
+<!-- Add Photos Modal -->
+<div id="add-photos-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
+  <div style="background:white;border-radius:20px;width:min(680px,90vw);padding:28px 32px;position:relative;box-shadow:0 24px 80px rgba(0,0,0,.2);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div style="font-size:20px;font-weight:700;color:#111;">Add photos</div>
+      <button onclick="document.getElementById('add-photos-modal').style.display='none'" style="background:none;border:none;cursor:pointer;padding:4px;color:#6b7280;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div style="border:2px dashed #d1d5db;border-radius:16px;padding:48px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;"
+      onclick="document.getElementById('add-photos-modal').style.display='none'; setActive('bulk', document.querySelectorAll('.toggle-btn')[1]);">
+      <div style="width:56px;height:56px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div style="font-size:16px;font-weight:700;color:#111;">Upload from device</div>
+      <div style="font-size:13px;color:#9ca3af;">JPG, PNG, HEIC — up to 50 MB</div>
+    </div>
+  </div>
+</div>
+<!-- ===== TOGGLE ===== -->
+<div id="state-toggle">
+  <div style="display:flex;box-shadow:0 2px 12px rgba(0,0,0,.12);border-radius:10px;overflow:hidden;background:white;">
+
+    <button class="toggle-btn active" onclick="setActive('single',this)">Image loading — 1 photo</button>
+    <button class="toggle-btn" onclick="setActive('bulk',this)">Image loading — bulk</button>
+    <button class="toggle-btn" onclick="setActive('small',this)">Error — too small</button>
+    <button class="toggle-btn" onclick="setActive('fail',this)">Error — upload failed</button>
+    <button class="toggle-btn" onclick="setActive('bg',this)">Background upload</button>
+  </div>
+</div>
+</body>
+</html>
